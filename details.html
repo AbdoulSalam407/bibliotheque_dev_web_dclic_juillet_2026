@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiblioWeb – Détails du livre</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav>
+    <div class="nav-inner">
+        <a href="index.html" class="nav-logo">📚 BiblioWeb</a>
+        <ul class="nav-links">
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="results.html">Catalogue</a></li>
+            <li><a href="wishlist.html">Ma liste</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+    <div style="margin-bottom:1rem">
+        <a href="javascript:history.back()" class="btn btn-light btn-sm">← Retour</a>
+    </div>
+    <div id="content">
+        <div class="loader"><div class="spinner"></div></div>
+    </div>
+</main>
+
+<footer>
+    <p>© 2026 BiblioWeb – Projet Développement Web</p>
+</footer>
+
+<div id="toast"></div>
+<script src="js/main.js"></script>
+<script>
+    const id = new URLSearchParams(location.search).get('id');
+
+    function escHtml(str) {
+        return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function loadDetails() {
+        if (!id) {
+            document.getElementById('content').innerHTML = '<p class="empty-state">ID manquant.</p>';
+            return;
+        }
+        try {
+            const res  = await fetch(`php/details.php?id=${encodeURIComponent(id)}`);
+            const data = await res.json();
+            if (data.error) { throw new Error(data.error); }
+            renderDetails(data);
+        } catch(err) {
+            document.getElementById('content').innerHTML =
+                `<p class="empty-state"><span class="icon">⚠️</span><br>${err.message}</p>`;
+        }
+    }
+
+    function renderDetails(b) {
+        document.title = `BiblioWeb – ${b.titre}`;
+        document.getElementById('content').innerHTML = `
+            <div class="details-card">
+                <h1>${escHtml(b.titre)}</h1>
+                <div class="details-meta">
+                    <div class="meta-item">✍️ <span>Auteur :</span> ${escHtml(b.auteur)}</div>
+                    ${b.maison_edition ? `<div class="meta-item">🏛️ <span>Édition :</span> ${escHtml(b.maison_edition)}</div>` : ''}
+                    <div class="meta-item ${b.nombre_exemplaire > 0 ? 'available' : 'unavailable'}">
+                        ${b.nombre_exemplaire > 0 ? `✅ <span>${b.nombre_exemplaire} exemplaire(s) disponible(s)</span>` : '❌ <span>Indisponible</span>'}
+                    </div>
+                </div>
+                ${b.description ? `<p class="details-desc">${escHtml(b.description)}</p>` : ''}
+                <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+                    <button class="btn btn-accent" id="btnWishlist" onclick="addToWishlist(${b.id})">
+                        ➕ Ajouter à ma liste
+                    </button>
+                    <a href="wishlist.html" class="btn btn-light">📋 Voir ma liste</a>
+                </div>
+            </div>
+        `;
+    }
+
+    async function addToWishlist(id_livre) {
+        const btn = document.getElementById('btnWishlist');
+        btn.disabled = true;
+        btn.textContent = 'Ajout en cours…';
+        try {
+            const res  = await fetch('php/add_to_wishlist.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_livre })
+            });
+            const data = await res.json();
+            showToast(data.message || data.error, data.error ? 'error' : 'success');
+        } catch(err) {
+            showToast('Erreur réseau', 'error');
+        }
+        btn.disabled = false;
+        btn.textContent = '➕ Ajouter à ma liste';
+    }
+
+    loadDetails();
+</script>
+</body>
+</html>

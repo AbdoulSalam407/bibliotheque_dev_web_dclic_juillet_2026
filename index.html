@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiblioWeb – Accueil</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav>
+    <div class="nav-inner">
+        <a href="index.html" class="nav-logo">📚 BiblioWeb</a>
+        <ul class="nav-links">
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="results.html">Catalogue</a></li>
+            <li><a href="wishlist.html">Ma liste</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+    <!-- Héro -->
+    <section class="hero">
+        <h1>Bienvenue à BiblioWeb</h1>
+        <p>Explorez notre catalogue de livres, consultez les détails et constituez votre liste de lecture personnelle.</p>
+        <form class="search-form" id="searchForm">
+            <input type="search" id="searchInput" placeholder="Rechercher par titre ou auteur…" autocomplete="off" aria-label="Recherche de livres">
+            <button type="submit" class="btn btn-accent">🔍 Rechercher</button>
+        </form>
+    </section>
+
+    <!-- Instructions -->
+    <section>
+        <div class="section-header">
+            <h2>Comment utiliser le site</h2>
+        </div>
+        <div class="books-grid" style="grid-template-columns: repeat(auto-fill, minmax(220px,1fr))">
+            <div class="book-card">
+                <div style="font-size:2rem">🔍</div>
+                <h3>Rechercher</h3>
+                <p style="color:var(--text-muted);font-size:.9rem">Utilisez le formulaire ci-dessus pour trouver un livre par titre ou par auteur.</p>
+            </div>
+            <div class="book-card">
+                <div style="font-size:2rem">📖</div>
+                <h3>Consulter</h3>
+                <p style="color:var(--text-muted);font-size:.9rem">Cliquez sur « Détails » pour voir la description complète d'un livre.</p>
+            </div>
+            <div class="book-card">
+                <div style="font-size:2rem">📋</div>
+                <h3>Ma liste</h3>
+                <p style="color:var(--text-muted);font-size:.9rem">Ajoutez des livres à votre liste de lecture et gérez-les depuis la page « Ma liste ».</p>
+            </div>
+            <div class="book-card">
+                <div style="font-size:2rem">🗂️</div>
+                <h3>Catalogue complet</h3>
+                <p style="color:var(--text-muted);font-size:.9rem">Parcourez tous les livres disponibles depuis la page <a href="results.html" style="color:var(--primary)">Catalogue</a>.</p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <p>© 2026 BiblioWeb – Projet Développement Web</p>
+</footer>
+
+<div id="toast"></div>
+<script src="js/main.js"></script>
+<script>
+    document.getElementById('searchForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const q = document.getElementById('searchInput').value.trim();
+        if (q) {
+            window.location.href = `results.html?q=${encodeURIComponent(q)}`;
+        }
+    });
+</script>
+</body>
+</html>

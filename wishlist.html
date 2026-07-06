@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiblioWeb – Ma liste de lecture</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav>
+    <div class="nav-inner">
+        <a href="index.html" class="nav-logo">📚 BiblioWeb</a>
+        <ul class="nav-links">
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="results.html">Catalogue</a></li>
+            <li><a href="wishlist.html">Ma liste</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+    <div class="section-header">
+        <h2>📋 Ma liste de lecture</h2>
+        <a href="results.html" class="btn btn-primary btn-sm">+ Ajouter des livres</a>
+    </div>
+
+    <div id="content">
+        <div class="loader"><div class="spinner"></div></div>
+    </div>
+</main>
+
+<footer>
+    <p>© 2026 BiblioWeb – Projet Développement Web</p>
+</footer>
+
+<div id="toast"></div>
+<script src="js/main.js"></script>
+<script>
+    async function loadWishlist() {
+        try {
+            const res  = await fetch('php/wishlist.php');
+            const data = await res.json();
+            renderWishlist(data);
+        } catch(err) {
+            document.getElementById('content').innerHTML =
+                '<p class="empty-state"><span class="icon">⚠️</span><br>Erreur de chargement.</p>';
+        }
+    }
+
+    function renderWishlist(items) {
+        const container = document.getElementById('content');
+        if (!items.length) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="icon">📭</div>
+                    <p>Votre liste de lecture est vide.</p>
+                    <br>
+                    <a href="results.html" class="btn btn-primary">Parcourir le catalogue</a>
+                </div>`;
+            return;
+        }
+
+        const rows = items.map(b => `
+            <tr id="row-${b.id}">
+                <td><a href="details.html?id=${b.id}" style="color:var(--primary);font-weight:600">${escHtml(b.titre)}</a></td>
+                <td>${escHtml(b.auteur)}</td>
+                <td>${formatDate(b.date_emprunt)}</td>
+                <td>${formatDate(b.date_retour)}</td>
+                <td>
+                    <button class="btn btn-danger btn-sm" onclick="removeBook(${b.id})">🗑️ Retirer</button>
+                </td>
+            </tr>
+        `).join('');
+
+        container.innerHTML = `
+            <table class="wishlist-table" aria-label="Liste de lecture">
+                <thead>
+                    <tr>
+                        <th>Titre</th>
+                        <th>Auteur</th>
+                        <th>Emprunté le</th>
+                        <th>Retour le</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>`;
+    }
+
+    async function removeBook(id_livre) {
+        if (!confirm('Retirer ce livre de votre liste ?')) return;
+        try {
+            const res  = await fetch('php/remove_from_wishlist.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_livre })
+            });
+            const data = await res.json();
+            if (data.error) { showToast(data.error, 'error'); return; }
+            showToast(data.message, 'success');
+            document.getElementById(`row-${id_livre}`)?.remove();
+            // Vérifier si la table est vide
+            const tbody = document.querySelector('.wishlist-table tbody');
+            if (tbody && tbody.children.length === 0) loadWishlist();
+        } catch(err) {
+            showToast('Erreur réseau', 'error');
+        }
+    }
+
+    function escHtml(str) {
+        return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    loadWishlist();
+</script>
+</body>
+</html>

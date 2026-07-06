@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiblioWeb – Catalogue</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav>
+    <div class="nav-inner">
+        <a href="index.html" class="nav-logo">📚 BiblioWeb</a>
+        <ul class="nav-links">
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="results.html">Catalogue</a></li>
+            <li><a href="wishlist.html">Ma liste</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+    <div class="section-header">
+        <h2 id="pageTitle">Catalogue</h2>
+        <form class="search-form" id="searchForm" style="max-width:380px;margin:0">
+            <input type="search" id="searchInput" placeholder="Rechercher…" autocomplete="off" aria-label="Recherche">
+            <button type="submit" class="btn btn-primary btn-sm">🔍</button>
+        </form>
+    </div>
+
+    <div id="results">
+        <div class="loader"><div class="spinner"></div></div>
+    </div>
+</main>
+
+<footer>
+    <p>© 2026 BiblioWeb – Projet Développement Web</p>
+</footer>
+
+<div id="toast"></div>
+<script src="js/main.js"></script>
+<script>
+    const params = new URLSearchParams(location.search);
+    const query  = params.get('q') || '';
+    const input  = document.getElementById('searchInput');
+    const title  = document.getElementById('pageTitle');
+
+    if (query) {
+        input.value = query;
+        title.textContent = `Résultats pour "${query}"`;
+    }
+
+    async function loadBooks(q) {
+        const url = q
+            ? `php/search.php?q=${encodeURIComponent(q)}`
+            : `php/search.php?q=`;
+
+        // Si pas de query, on charge tout (on passe un espace pour matcher tout)
+        const fetchUrl = q ? url : 'php/search.php?q=%25';
+
+        try {
+            const res  = await fetch(fetchUrl);
+            const data = await res.json();
+            renderBooks(data, q);
+        } catch(err) {
+            document.getElementById('results').innerHTML =
+                '<p class="empty-state"><span class="icon">⚠️</span><br>Erreur de chargement. Vérifiez que le serveur PHP est actif.</p>';
+        }
+    }
+
+    function renderBooks(books, q) {
+        const container = document.getElementById('results');
+        if (!books.length) {
+            container.innerHTML = `<div class="empty-state"><div class="icon">🔍</div><p>Aucun livre trouvé${q ? ` pour "${q}"` : ''}.</p><br><a href="results.html" class="btn btn-light">Voir tout le catalogue</a></div>`;
+            return;
+        }
+
+        const cards = books.map(b => `
+            <article class="book-card">
+                <h3>${escHtml(b.titre)}</h3>
+                <p class="author">✍️ ${escHtml(b.auteur)}</p>
+                ${b.maison_edition ? `<p class="edition">🏛️ ${escHtml(b.maison_edition)}</p>` : ''}
+                <p class="stock ${b.nombre_exemplaire > 0 ? 'available' : 'unavailable'}">
+                    ${b.nombre_exemplaire > 0 ? `✅ ${b.nombre_exemplaire} exemplaire(s)` : '❌ Indisponible'}
+                </p>
+                <div class="card-actions">
+                    <a href="details.html?id=${b.id}" class="btn btn-primary btn-sm">Détails</a>
+                </div>
+            </article>
+        `).join('');
+
+        container.innerHTML = `<div class="books-grid">${cards}</div>`;
+    }
+
+    function escHtml(str) {
+        return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    document.getElementById('searchForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const q = input.value.trim();
+        history.pushState(null, '', q ? `?q=${encodeURIComponent(q)}` : 'results.html');
+        title.textContent = q ? `Résultats pour "${q}"` : 'Catalogue';
+        document.getElementById('results').innerHTML = '<div class="loader"><div class="spinner"></div></div>';
+        loadBooks(q);
+    });
+
+    loadBooks(query);
+</script>
+</body>
+</html>
